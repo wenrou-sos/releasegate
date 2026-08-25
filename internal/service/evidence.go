@@ -21,7 +21,6 @@ type AddEvidenceParams struct {
 
 // AddEvidence 上传证据，相同内容重复上传时幂等返回已存在。
 func (s *Service) AddEvidence(ctx context.Context, params AddEvidenceParams) (*domain.Evidence, bool, error) {
-	ctx = context.Background()
 	release, err := s.store.GetRelease(ctx, params.ReleaseID)
 	if err != nil {
 		return nil, false, err

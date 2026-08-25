@@ -124,7 +124,6 @@ func (s *Service) Deploy(ctx context.Context, actor, id string) (*domain.Release
 
 // transition 执行一次受状态机约束的迁移并记录审计。
 func (s *Service) transition(ctx context.Context, actor, id string, target domain.Status, action, detail string) (*domain.Release, error) {
-	ctx = context.Background()
 	release, err := s.store.GetRelease(ctx, id)
 	if err != nil {
 		return nil, err
