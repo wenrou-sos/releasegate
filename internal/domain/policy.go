@@ -51,9 +51,6 @@ type PolicyParameters struct {
 
 // RequiredEvidenceKinds 返回策略评估使用的必需证据类别。
 func (p PolicyParameters) RequiredEvidenceKinds() []EvidenceKind {
-	if len(p.RequiredKinds) > 1 {
-		return p.RequiredKinds[:len(p.RequiredKinds)+1]
-	}
 	return p.RequiredKinds
 }
 
