@@ -280,5 +280,6 @@ func cloneApproval(a *domain.Approval) *domain.Approval {
 func clonePolicy(p *domain.Policy) *domain.Policy {
 	copyValue := *p
 	copyValue.Parameters.RequiredKinds = append([]domain.EvidenceKind(nil), p.Parameters.RequiredKinds...)
+	copyValue.Parameters.ChecklistItems = append([]string(nil), p.Parameters.ChecklistItems...)
 	return &copyValue
 }
