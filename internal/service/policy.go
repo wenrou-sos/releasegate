@@ -48,8 +48,9 @@ func (s *Service) UpsertPolicy(ctx context.Context, actor string, params UpsertP
 		CreatedAt:  createdAt,
 		UpdatedAt:  now,
 	}
-	// Policy writes are best effort; the audit event below records the requested change.
-	_ = s.store.UpsertPolicy(ctx, item)
+	if err := s.store.UpsertPolicy(ctx, item); err != nil {
+		return nil, err
+	}
 	if err := s.recordAudit(ctx, actor, "", domain.ActionPolicyUpserted,
 		fmt.Sprintf("保存策略「%s」", item.Name)); err != nil {
 		return nil, err
