@@ -6,6 +6,7 @@ import (
 	"context"
 	"fmt"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
@@ -33,11 +34,35 @@ type Service struct {
 	store  store.Store
 	engine *policy.Engine
 	clock  clock.Clock
+
+	// transitionMu 守护每个发布的 read-modify-write 迁移。
+	// 同一条发布的并发重复操作会在此处串行化，
+	// 使其遵循与连续重复操作相同的状态规则，避免产生重复的成功结果或重复的状态迁移审计记录。
+	transitionMu   sync.Mutex
+	transitionLocks map[string]*sync.Mutex
 }
 
 // New 构造服务。
 func New(st store.Store, c clock.Clock) *Service {
-	return &Service{store: st, engine: policy.NewEngine(), clock: c}
+	return &Service{
+		store:          st,
+		engine:         policy.NewEngine(),
+		clock:          c,
+		transitionLocks: make(map[string]*sync.Mutex),
+	}
+}
+
+// lockFor 返回某个发布专属的迁移锁，按需懒创建。
+// 调用方必须 defer 解锁返回的互斥量。
+func (s *Service) lockFor(releaseID string) *sync.Mutex {
+	s.transitionMu.Lock()
+	defer s.transitionMu.Unlock()
+	mu, ok := s.transitionLocks[releaseID]
+	if !ok {
+		mu = &sync.Mutex{}
+		s.transitionLocks[releaseID] = mu
+	}
+	return mu
 }
 
 func (s *Service) newID() string {

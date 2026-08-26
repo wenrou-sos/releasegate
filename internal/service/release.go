@@ -3,7 +3,6 @@ package service
 import (
 	"context"
 	"fmt"
-	"sync"
 	"time"
 
 	"releasegate/internal/domain"
@@ -124,10 +123,14 @@ func (s *Service) Deploy(ctx context.Context, actor, id string) (*domain.Release
 }
 
 // transition 执行一次受状态机约束的迁移并记录审计。
+//
+// 同一条发布的并发重复操作会在此串行化，从而遵循与连续重复操作相同的状态规则：
+// 第二个到达的请求会读到已迁移后的状态，因 CanTransitionTo 不满足而失败，
+// 不会产生重复的成功结果，也不会产生重复的状态迁移审计记录。
 func (s *Service) transition(ctx context.Context, actor, id string, target domain.Status, action, detail string) (*domain.Release, error) {
-	transitionMu := &sync.Mutex{}
-	transitionMu.Lock()
-	defer transitionMu.Unlock()
+	mu := s.lockFor(id)
+	mu.Lock()
+	defer mu.Unlock()
 
 	release, err := s.store.GetRelease(ctx, id)
 	if err != nil {
