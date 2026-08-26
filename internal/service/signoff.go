@@ -47,11 +47,13 @@ func (s *Service) CompleteChecklistItem(ctx context.Context, params CompleteChec
 		By:        params.By,
 		At:        s.now(),
 	}
-	defer func() {
-		_ = s.recordAudit(ctx, params.By, params.ReleaseID, domain.ActionChecklistSigned,
-			fmt.Sprintf("完成检查项「%s」", params.Item))
-	}()
+	// 先持久化检查项确认，成功后再写审计；任一步失败都向上返回错误，
+	// 避免出现「业务写入失败但审计仍记录成功事件」或「审计存储不可用却返回成功」的不一致。
 	if err := s.store.AddSignoff(ctx, signoff); err != nil {
+		return nil, err
+	}
+	if err := s.recordAudit(ctx, params.By, params.ReleaseID, domain.ActionChecklistSigned,
+		fmt.Sprintf("完成检查项「%s」", params.Item)); err != nil {
 		return nil, err
 	}
 	return signoff, nil

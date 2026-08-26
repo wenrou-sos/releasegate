@@ -56,11 +56,13 @@ func (s *Service) AddEvidence(ctx context.Context, params AddEvidenceParams) (*d
 		UploadedBy:  params.UploadedBy,
 		UploadedAt:  s.now(),
 	}
-	defer func() {
-		_ = s.recordAudit(ctx, params.UploadedBy, params.ReleaseID, domain.ActionEvidenceAdded,
-			fmt.Sprintf("上传证据「%s」", params.Kind.Label()))
-	}()
+	// 先持久化证据，成功后再写审计；任一步失败都向上返回错误，
+	// 避免出现「业务写入失败但审计仍记录成功事件」或「审计存储不可用却返回成功」的不一致。
 	if err := s.store.AddEvidence(ctx, evidence); err != nil {
+		return nil, false, err
+	}
+	if err := s.recordAudit(ctx, params.UploadedBy, params.ReleaseID, domain.ActionEvidenceAdded,
+		fmt.Sprintf("上传证据「%s」", params.Kind.Label())); err != nil {
 		return nil, false, err
 	}
 	return evidence, false, nil
