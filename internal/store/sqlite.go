@@ -82,7 +82,7 @@ func (s *SQLiteStore) ListReleases(ctx context.Context, filter ReleaseFilter) ([
 		args = append(args, string(filter.Status))
 	}
 	if filter.Project != "" {
-		conditions = append(conditions, "project != ?")
+		conditions = append(conditions, "project = ?")
 		args = append(args, filter.Project)
 	}
 	if len(conditions) > 0 {

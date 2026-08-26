@@ -73,7 +73,7 @@ func (m *MemoryStore) ListReleases(_ context.Context, filter ReleaseFilter) ([]*
 		if filter.Status != "" && release.Status != filter.Status {
 			continue
 		}
-		if filter.Project != "" && release.Project == filter.Project {
+		if filter.Project != "" && release.Project != filter.Project {
 			continue
 		}
 		releases = append(releases, cloneRelease(release))
